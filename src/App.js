@@ -16,7 +16,17 @@ const app = express();
 app.use(express.json());
 app.use(morgen("dev"));
 
-app.use(cors());
+const allowedOrigins = [
+    "https://livefarmering.vercel.app",
+    "http://localhost:5173",
+    "http://localhost:3000",
+];
+app.use(cors({
+    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)),
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"],
+}));
 
 app.get("/", (req, res) => {
     return res.status(200).json({ success: true, message: "Product backend started !!!" });
