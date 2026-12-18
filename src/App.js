@@ -8,6 +8,9 @@ import Envs from "./utils/Envs.js";
 import startGrpcServer from "./grpc/grpcServer.js";
 import Feedbackroute from "./routes/Feedbackreviewroute.js";
 import healthRouter from "./health/health.routes.js";
+// Swagger imports
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./config/swagger.js";
 
 const PORT = Envs.PORT;
 
@@ -32,6 +35,9 @@ app.get("/", (req, res) => {
     return res.status(200).json({ success: true, message: "Product backend started !!!" });
 });
 
+// Swagger documentation
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 // connections routes for product and category
 app.use("/api/auth/v2", Categoryroute);
 app.use('/api/auth/v2', Productroute);
@@ -43,6 +49,7 @@ app.use("/health", healthRouter); // HEALTH (before all other routes)
 ConnectionDB().then(() => {
     app.listen(PORT, () => {
         console.log(`Product service started !!! at ${PORT}`);
+        console.log(`Swagger Docs: http://localhost:${PORT}/api-docs`);
     });
     startGrpcServer();
 }).catch((error) => {
