@@ -4,6 +4,7 @@ import morgen from "morgan";
 import ConnectionDB from "./config/ConnectionDB.js";
 import Categoryroute from "./routes/Categoryroutes.js";
 import Productroute from "./routes/Productroutes.js";
+import Inventoryroute from "./routes/Inventoryroutes.js";
 import Envs from "./utils/Envs.js";
 import startGrpcServer from "./grpc/grpcServer.js";
 import Feedbackroute from "./routes/Feedbackreviewroute.js";
@@ -40,6 +41,7 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // connections routes for product and category
 app.use("/api/auth/v2", Categoryroute);
+app.use("/api/auth/v2", Inventoryroute);
 app.use('/api/auth/v2', Productroute);
 app.use('/api/auth/v2', Feedbackroute);
 

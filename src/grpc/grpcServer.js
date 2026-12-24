@@ -5,6 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import ProductModel from "../models/ProductModel.js";
 import Envs from "../utils/Envs.js";
+import { reduceVariantStock, restoreVariantStock } from "../helpers/Inventory.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -77,39 +78,8 @@ const ReduceStock = async (call, callback) => {
     }
 
     try {
-        const { productId, weight, quantity } = call.request;
-        const qty = Number(quantity);
-
-        if (!mongoose.isValidObjectId(productId) || !weight || !(qty > 0)) {
-            return callback(null, { success: false, message: "Invalid request" });
-        }
-
-        // Only decrement if the variant has enough stock (atomic check + update)
-        const result = await ProductModel.updateOne(
-            {
-                _id: productId,
-                variants: {
-                    $elemMatch: {
-                        weight,
-                        stock: { $gte: qty },
-                        stock_quantity: { $gte: qty },
-                    },
-                },
-            },
-            {
-                $inc: {
-                    "variants.$[v].stock": -qty,
-                    "variants.$[v].stock_quantity": -qty,
-                },
-            },
-            { arrayFilters: [{ "v.weight": weight }] }
-        );
-
-        if (result.modifiedCount === 0) {
-            return callback(null, { success: false, message: "Insufficient stock or product not found" });
-        }
-
-        return callback(null, { success: true, message: "Stock reduced" });
+        const result = await reduceVariantStock(call.request);
+        return callback(null, result);
     } catch (error) {
         return callback({ code: grpc.status.INTERNAL, message: error.message });
     }
@@ -124,29 +94,8 @@ const RestoreStock = async (call, callback) => {
     }
 
     try {
-        const { productId, weight, quantity } = call.request;
-        const qty = Number(quantity);
-
-        if (!mongoose.isValidObjectId(productId) || !weight || !(qty > 0)) {
-            return callback(null, { success: false, message: "Invalid request" });
-        }
-
-        const result = await ProductModel.updateOne(
-            { _id: productId, "variants.weight": weight },
-            {
-                $inc: {
-                    "variants.$[v].stock": qty,
-                    "variants.$[v].stock_quantity": qty,
-                },
-            },
-            { arrayFilters: [{ "v.weight": weight }] }
-        );
-
-        if (result.modifiedCount === 0) {
-            return callback(null, { success: false, message: "Product / variant not found" });
-        }
-
-        return callback(null, { success: true, message: "Stock restored" });
+        const result = await restoreVariantStock(call.request);
+        return callback(null, result);
     } catch (error) {
         return callback({ code: grpc.status.INTERNAL, message: error.message });
     }
